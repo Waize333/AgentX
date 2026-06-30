@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentX — Security infrastructure for AI agents</title>
+<meta name="description" content="Permissions, audit trails, and real-time guardrails for AI agents handling money and customer data. Built first for AI commerce in Pakistan and MENA.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-elevated: #0e0e0e;
+    --bg-card: #111111;
+    --border-subtle: #161616;
+    --border-default: #1f1f1f;
+    --border-strong: #2a2a2a;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1a1;
+    --text-tertiary: #6b6b6b;
+    --text-quaternary: #4a4a4a;
+    --accent: #4d8cff;
+    --accent-hover: #6ba1ff;
+    --accent-dim: rgba(77, 140, 255, 0.08);
+    --green: #4ade80;
+    --green-dim: rgba(74, 222, 128, 0.08);
+    --red: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+    overflow-x: hidden;
+    text-rendering: optimizeLegibility;
+  }
+
+  .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 120px 0; position: relative; }
+  @media (max-width: 768px) { section { padding: 72px 0; } }
+
+  /* Backgrounds */
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .dots-bg {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Fade-in on scroll */
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.is-visible { opacity: 1; transform: translateY(0); }
+  .reveal-d-1 { transition-delay: 0.08s; }
+  .reveal-d-2 { transition-delay: 0.16s; }
+  .reveal-d-3 { transition-delay: 0.24s; }
+  .reveal-d-4 { transition-delay: 0.32s; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+  ::selection { background: rgba(77, 140, 255, 0.3); color: var(--text-primary); }
+
+  /* Syntax highlight — restrained palette */
+  .syn-k { color: var(--accent); }
+  .syn-s { color: #6ee7a8; }
+  .syn-c { color: #555; font-style: italic; }
+  .syn-f { color: #e8e8e8; }
+  .syn-v { color: #c8c8c8; }
+  .syn-n { color: #c8c8c8; }
+  .syn-b { color: #d4d4d4; }
+  .syn-o { color: #888; }
+  .syn-p { color: #666; }
+  .syn-t { color: #d4d4d4; }
+  .syn-m { color: var(--accent); }
+
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .pulse { animation: pulse-dot 2.2s ease-in-out infinite; }
+
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .blink { animation: blink 1.1s step-end infinite; }
+
+  /* Section label */
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-tertiary);
+    margin-bottom: 28px;
+  }
+  .section-label .num { color: var(--accent); }
+  .section-label .line { width: 28px; height: 1px; background: var(--border-default); display: inline-block; }
+
+  /* Buttons */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #08080a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:active { transform: translateY(1px); }
+  .btn-primary:disabled { cursor: default; }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 20px;
+    border-radius: 6px;
+    border: 1px solid var(--border-default);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    white-space: nowrap;
+  }
+  .btn-secondary:hover { border-color: var(--border-strong); color: var(--accent); }
+
+  /* Code block */
+  .code-window {
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.015);
+    gap: 12px;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+  .code-name { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-tertiary); flex: 1; text-align: center; }
+  .code-tabs { display: flex; gap: 2px; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .code-tab {
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+    user-select: none;
+  }
+  .code-tab:hover { color: var(--text-secondary); }
+  .code-tab.active { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); border-color: var(--border-default); }
+  .code-body {
+    padding: 20px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    overflow-x: auto;
+    color: #d4d4d4;
+    white-space: pre;
+  }
+  @media (max-width: 640px) {
+    .code-body { font-size: 12px; padding: 16px; }
+  }
+
+  /* Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    padding: 28px;
+    transition: border-color 0.2s, transform 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card-hover-glow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle 240px at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(77, 140, 255, 0.07), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .card-hover-glow:hover::before { opacity: 1; }
+
+  /* Form */
+  .form-row {
+    display: flex;
+    gap: 8px;
+    max-width: 480px;
+  }
+  @media (max-width: 520px) {
+    .form-row { flex-direction: column; }
+  }
+  .form-input {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    padding: 12px 14px;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+  .form-input::placeholder { color: var(--text-quaternary); }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input.invalid { border-color: var(--red); }
+  .form-input.valid { border-color: var(--green); }
+  .form-input:disabled { opacity: 0.5; cursor: not-allowed; }
+  .form-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 10px;
+    min-height: 16px;
+    text-align: left;
+    transition: color 0.2s;
+  }
+  .form-hint.error { color: var(--red); }
+  .form-hint.success { color: var(--green); }
+
+  /* Flow steps */
+  .step {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    padding: 24px;
+    position: relative;
+    min-width: 0;
+  }
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+  }
+  .step-title { font-weight: 600; font-size: 16px; margin-bottom: 8px; color: var(--text-primary); }
+  .step-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; }
+
+  /* Headlines */
+  .h-display {
+    font-size: clamp(2.4rem, 5.6vw, 4.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .h-section {
+    font-size: clamp(1.65rem, 3vw, 2.4rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Hover underline */
+  .hover-underline { position: relative; text-decoration: none; color: inherit; }
+  .hover-underline::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: -2px;
+    width: 0; height: 1px;
+    background: currentColor;
+    transition: width 0.25s;
+  }
+  .hover-underline:hover::after { width: 100%; }
+
+  /* Copy button */
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border-default);
+    color: var(--text-tertiary);
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .copy-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
+  /* Helpers */
+  .text-accent { color: var(--accent); }
+  .text-secondary { color: var(--text-secondary); }
+  .text-tertiary { color: var(--text-tertiary); }
+
+  /* Nav */
+  nav.top-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    background: rgba(10, 10, 10, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .nav-inner {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--text-primary);
+  }
+  .wordmark-icon {
+    width: 22px; height: 22px;
+    background: var(--accent);
+    color: #08080a;
+    display: grid; place-items: center;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--text-primary); }
+  @media (max-width: 820px) {
+    .nav-links { display: none; }
+  }
+
+  .status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  @media (max-width: 640px) {
+    .status-inline.hide-below-sm { display: none; }
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding-top: 110px;
+    padding-bottom: 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 80% 60% at center, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at center, black 30%, transparent 75%);
+  }
+  .hero-glow {
+    position: absolute;
+    top: -20%; left: 50%;
+    transform: translateX(-50%);
+    width: 900px; height: 700px;
+    background: radial-gradient(circle, rgba(77, 140, 255, 0.09) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 64px;
+    align-items: center;
+  }
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-default);
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* Product grid */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 820px) { .product-grid { grid-template-columns: 1fr; } }
+
+  /* How flow */
+  .how-flow {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .how-flow .step-arrow {
+    color: var(--text-tertiary);
+    align-self: center;
+    flex-shrink: 0;
+  }
+  @media (max-width: 820px) {
+    .how-flow { flex-direction: column; }
+    .how-flow .step-arrow { transform: rotate(90deg); align-self: center; }
+  }
+
+  /* Builder grid */
+  .builder-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 56px;
+    align-items: center;
+  }
+  @media (max-width: 960px) {
+    .builder-grid { grid-template-columns: 1fr; gap: 40px; }
+  }
+
+  /* Why grid */
+  .why-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .why-grid { grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  /* Footer grid */
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+  }
+  @media (max-width: 760px) {
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+  }
+
+  .icon-box {
+    width: 38px; height: 38px;
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    margin-bottom: 20px;
+    color: var(--accent);
+    background: rgba(77, 140, 255, 0.04);
+  }
+
+  /* Tag chip */
+  .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-default);
+    border-radius: 100px;
+    color: var(--text-secondary);
+  }
+
+  /* Focus visible */
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .copy-btn:focus-visible, .code-tab:focus-visible {
+    outline-offset: 1px;
+  }
+
+  /* Checkered decision table */
+  .decisions {
+    margin-top: 64px;
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-card);
+    max-width: 720px;
+  }
+  .decisions-head, .decisions-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    padding: 11px 16px;
+    gap: 12px;
+  }
+  .decisions-head {
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(255,255,255,0.015);
+  }
+  .decisions-row {
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    align-items: center;
+  }
+  .decisions-row:last-child { border-bottom: none; }
+  .decisions-row .action { color: var(--text-primary); }
+  .badge-allow { color: var(--green); display: inline-flex; align-items: center; gap: 6px; }
+  .badge-deny { color: var(--red); display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 640px) {
+    .decisions-head, .decisions-row {
+      grid-template-columns: 1.2fr 1fr;
+      font-size: 11px;
+    }
+    .decisions-head span:nth-child(3), .decisions-head span:nth-child(4),
+    .decisions-row span:nth-child(3), .decisions-row span:nth-child(4) { display: none; }
+  }
+
+  /* ===== Motion enhancements ===== */
+
+  /* Three.js hero canvas */
+  #hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    mask-image: radial-gradient(ellipse 70% 60% at center, black 20%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at center, black 20%, transparent 80%);
+  }
+
+  /* Cursor glow — subtle, behind hero content */
+  .cursor-glow {
+    position: fixed;
+    top: 0; left: 0;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(77, 140, 255, 0.10) 0%, rgba(77, 140, 255, 0.03) 40%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    transform: translate(-50%, -50%);
+    will-change: transform;
+    transition: opacity 0.4s;
+    opacity: 0;
+  }
+  .cursor-glow.active { opacity: 1; }
+  @media (hover: none) { .cursor-glow { display: none; } }
+
+  /* Animated arrow draw */
+  .step-arrow.animate path {
+    stroke-dasharray: 60;
+    stroke-dashoffset: 60;
+    animation: draw-path 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .step-arrow.animate circle {
+    opacity: 0;
+    animation: fade-in 0.4s 1.1s forwards;
+  }
+  @keyframes draw-path {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes fade-in { to { opacity: 1; } }
+
+  /* Code typing */
+  .type-line {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .type-line.typed { opacity: 1; transform: translateY(0); }
+
+  /* Section label draw */
+  .section-label .line {
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+  }
+  .section-label.is-visible .line { transform: scaleX(1); }
+  .section-label .num {
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .section-label.is-visible .num { opacity: 1; }
+
+  /* Magnetic button */
+  .btn-magnetic { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* Live ticker pulse */
+  @keyframes ring-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5); }
+    70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  }
+  .ring-pulse { animation: ring-pulse 2.4s ease-out infinite; }
+
+  /* Counter */
+  .counter { font-variant-numeric: tabular-nums; }
+
+  /* Subtle accent border for cards on hover */
+  .card { transition: border-color 0.3s, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  .card:hover { border-color: rgba(77, 140, 255, 0.4); }
+
+  /* Hover lift for steps */
+  .step { transition: border-color 0.25s, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .step:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+
+  /* Reveal — stronger entrance */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+  /* Scan line in code window */
+  @keyframes scan {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100%); }
+  }
+  .code-scan {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .code-scan::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, rgba(77, 140, 255, 0.06), transparent);
+    animation: scan 6s linear infinite;
+  }
+
+  /* Floating accent words */
+  .float-y { animation: floatY 4s ease-in-out infinite; }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+
+<!-- NAV -->
+<nav class="top-nav">
+  <div class="container nav-inner">
+    <a href="#" class="wordmark">
+      <span class="wordmark-icon">X</span>
+      <span class="mono" style="font-size: 14px; font-weight: 500;">AgentX</span>
+      <span class="mono" style="font-size: 11px; color: var(--text-tertiary); padding: 2px 6px; border: 1px solid var(--border-default); border-radius: 4px;">v0.3</span>
+    </a>
+    <div class="nav-links">
+      <a href="#product" class="hover-underline">Product</a>
+      <a href="#how" class="hover-underline">How it works</a>
+      <a href="#builders" class="hover-underline">Docs</a>
+      <a href="#" class="hover-underline">GitHub</a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <span class="status-inline hide-below-sm">
+        <span class="status-dot pulse"></span>
+        <span>Private beta</span>
+      </span>
+      <a href="#waitlist" class="btn-secondary" style="font-size: 12px; padding: 8px 14px;">Get early access</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-grid-overlay grid-bg"></div>
+
+  <div class="container" style="position: relative; z-index: 2;">
+    <div class="hero-grid">
+      <div>
+        <div class="badge reveal" style="margin-bottom: 28px;">
+          <span class="status-dot pulse"></span>
+          <span>now in private beta · 12 teams</span>
+        </div>
+
+        <h1 class="h-display reveal reveal-d-1">
+          Security infrastructure for <span class="text-accent">AI agents</span>.
+        </h1>
+
+        <p class="reveal reveal-d-2" style="margin-top: 24px; font-size: 18px; line-height: 1.55; color: var(--text-secondary); max-width: 540px;">
+          Permissions, audit trails, and real-time guardrails for AI agents handling money, refunds, and customer data. Enforced at the SDK level — not by prompt.
+        </p>
+
+        <div class="reveal reveal-d-3" style="display: flex; gap: 12px; margin-top: 36px; flex-wrap: wrap;">
+          <a href="#waitlist" class="btn-primary">
+            Get early access
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a href="#how" class="btn-secondary">
+            View docs
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+          </a>
+        </div>
+
+        <div class="reveal reveal-d-4 mono" style="margin-top: 56px; font-size: 11px; color: var(--text-tertiary); display: flex; gap: 18px; flex-wrap: wrap; align-items: center;">
+          <span>5 min integration</span>
+          <span style="color: var(--border-default);">/</span>
+          <span>Python · TypeScript · Go</span>
+          <span style="color: var(--border-default);">/</span>
+          <span>SOC 2 Type II in progress</span>
+        </div>
+      </div>
+
+      <!-- Hero code -->
+      <div class="reveal reveal-d-2">
+        <div class="code-window">
+          <div class="code-header">
+            <div class="code-dots"><span></span><span></span><span></span></div>
+            <span class="code-name">agent.py</span>
+            <button class="copy-btn" data-copy="hero-code" aria-label="Copy code">copy</button>
+          </div>
+<pre class="code-body" id="hero-code"><code><span class="syn-c"># Wrap any tool call — AgentX intercepts every invocation</span>
+<span class="syn-k">from</span> <span class="syn-v">agentx</span> <span class="syn-k">import</span> <span class="syn-v">AgentX</span>
+
+<span class="syn-v">ax</span> <span class="syn-o">=</span> <span class="syn-f">AgentX</span><span class="syn-p">(</span><span class="syn-v">api_key</span><span class="syn-o">=</span><span class="syn-s">"ax_live_..."</span><span class="syn-p">)</span>
+
+<span class="syn-m">@ax.guard</span><span class="syn-p">(</span><span class="syn-v">action</span><span class="syn-o">=</span><span class="syn-s">"refund.create"</span><span class="syn-p">,</span> <span class="syn-v">limit</span><span class="syn-o">=</span><span class="syn-s">"$500"</span><span class="syn-p">)</span>
+<span class="syn-k">def</span> <span class="syn-f">refund_order</span><span class="syn-p">(</span><span class="syn-v">order_id</span><span class="syn-p">:</span> <span class="syn-v">str</span><span class="syn-p">):</span>
+    <span class="syn-k">return</span> <span class="syn-v">stripe</span><span class="syn-p">.</span><span class="syn-v">refunds</span><span class="syn-p">.</span><span class="syn-f">create</span><span class="syn-p">(</span><span class="syn-v">order</span><span class="syn-o">=</span><span class="syn-v">order_id</span><span class="syn-p">)</span><span style="color: var(--accent);" class="blink">▌</span></code></pre>
+        </div>
+
+        <div class="mono" style="margin-top: 14px; display: flex; gap: 12px; align-items: center; font-size: 11px; color: var(--text-tertiary); padding-left: 2px;">
+          <span style="color: var(--green);">●</span>
+          <span>guard.check() · 2.4ms p99 · audited</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="container">
+    <div style="max-width: 860px;">
+      <div class="section-label reveal">
+        <span class="num">01</span><span class="line"></span><span>the problem</span>
+      </div>
+
+      <h2 class="h-section reveal reveal-d-1">
+        Agents are getting real authority. The security layer hasn't caught up.
+      </h2>
+
+      <p class="reveal reveal-d-2" style="margin-top: 24px; font-size: 17px; color: var(--text-secondary); line-height: 1.7; max-width: 720px;">
+        AI agents now issue refunds, move money, read customer records, and call internal APIs on their own. The frameworks that ship them treat safety as a prompt — "be careful, don't do bad things" — not as a control plane. Once an agent can take action, prompt injection stops being a research problem and becomes a fraud problem.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCT (3 layers) -->
+<section id="product">
+  <div class="container">
+    <div class="section-label reveal">
+      <span class="num">02</span><span class="line"></span><span>product</span>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: end; margin-bottom: 48px; flex-wrap: wrap; gap: 24px;">
+      <h2 class="h-section reveal" style="max-width: 600px;">
+        Three layers between your agent and the blast radius.
+      </h2>
+      <a href="#builders" class="mono hover-underline reveal reveal-d-1" style="font-size: 12px; color: var(--text-secondary); text-decoration: none;">Read the spec →</a>
+    </div>
+
+    <div class="product-grid">
+      <!-- Permissions Engine -->
+      <div class="card card-hover-glow reveal">
+        <div class="icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h3 class="mono" style="font-size: 13px; font-weight: 500; margin-bottom: 12px; color: var(--text-primary); letter-spacing: 0.01em;">Permissions Engine</h3>
+        <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
+          Define exactly what your agent can do. Default deny, enforced at the SDK level. Limits, scopes, and time windows — not prompts.
+        </p>
+        <div class="mono" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-tertiary);">
+          <span style="color: var(--green);">allow</span> · <span style="color: var(--red);">deny</span> · scope · limit · window
+        </div>
+      </div>
+
+      <!-- Audit Trail -->
+      <div class="card card-hover-glow reveal reveal-d-1">
+        <div class="icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+        </div>
+        <h3 class="mono" style="font-size: 13px; font-weight: 500; margin-bottom: 12px; color: var(--text-primary); letter-spacing: 0.01em;">Audit Trail</h3>
+        <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
+          Every action, decision, and reasoning step logged in a tamper-evident record. Replay any session. Export to your SIEM.
+        </p>
+        <div class="mono" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-tertiary);">
+          session · trace · replay · signed
+        </div>
+      </div>
+
+      <!-- Runtime Guardrails -->
+      <div class="card card-hover-glow reveal reveal-d-2">
+        <div class="icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/></svg>
+        </div>
+        <h3 class="mono" style="font-size: 13px; font-weight: 500; margin-bottom: 12px; color: var(--text-primary); letter-spacing: 0.01em;">Runtime Guardrails</h3>
+        <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
+          Real-time detection of prompt injection and manipulation. Tuned for bilingual and code-switched input — Urdu, Arabic, English mixed in the same turn.
+        </p>
+        <div class="mono" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-tertiary);">
+          injection · jailbreak · pii · multilingual
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="container">
+    <div class="section-label reveal">
+      <span class="num">03</span><span class="line"></span><span>how it works</span>
+    </div>
+
+    <h2 class="h-section reveal reveal-d-1" style="margin-bottom: 48px;">
+      Every action, intercepted.
+    </h2>
+
+    <div class="how-flow reveal reveal-d-2">
+      <div class="step">
+        <div class="step-num">// step 01</div>
+        <div class="step-title">Agent attempts action</div>
+        <div class="step-desc">
+          Your agent decides to call <code class="mono" style="color: var(--accent); font-size: 12px; background: var(--accent-dim); padding: 1px 5px; border-radius: 3px;">refund.create</code> based on user input — voice, chat, or scheduled automation.
+        </div>
+      </div>
+
+      <svg class="step-arrow" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 14h18M16 7l7 7-7 7"/>
+        <circle cx="24" cy="14" r="1.5" fill="currentColor"/>
+      </svg>
+
+      <div class="step">
+        <div class="step-num">// step 02</div>
+        <div class="step-title">AgentX checks + guards</div>
+        <div class="step-desc">
+          Permission evaluated against policy. Input scanned for injection. Decision logged with full context — input, model, tool, user.
+        </div>
+      </div>
+
+      <svg class="step-arrow" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 14h18M16 7l7 7-7 7"/>
+        <circle cx="24" cy="14" r="1.5" fill="currentColor"/>
+      </svg>
+
+      <div class="step">
+        <div class="step-num">// step 03</div>
+        <div class="step-title">Allowed or blocked</div>
+        <div class="step-desc">
+          <span class="mono" style="color: var(--green); font-size: 12px;">allow</span> → execute & log.<br>
+          <span class="mono" style="color: var(--red); font-size: 12px;">deny</span> → block, log, alert.
+        </div>
+      </div>
+    </div>
+
+    <!-- Decision table -->
+    <div class="decisions reveal reveal-d-3">
+      <div class="decisions-head">
+        <span>action</span>
+        <span>decision</span>
+        <span>latency</span>
+        <span>trace</span>
+      </div>
+      <div class="decisions-row">
+        <span class="action">refund.create</span>
+        <span class="badge-allow">● allow</span>
+        <span>2.1ms</span>
+        <span>tr_91af2c</span>
+      </div>
+      <div class="decisions-row">
+        <span class="action">customer.read</span>
+        <span class="badge-allow">● allow</span>
+        <span>1.6ms</span>
+        <span>tr_91af2d</span>
+      </div>
+      <div class="decisions-row">
+        <span class="action">customer.delete</span>
+        <span class="badge-deny">● deny · alert</span>
+        <span>0.8ms</span>
+        <span>tr_91af2e</span>
+      </div>
+      <div class="decisions-row">
+        <span class="action">refund.create · &gt;$500</span>
+        <span class="badge-deny">● deny · alert</span>
+        <span>1.2ms</span>
+        <span>tr_91af2f</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY NOW / WHY HERE -->
+<section id="why">
+  <div class="container">
+    <div class="section-label reveal">
+      <span class="num">04</span><span class="line"></span><span>why now, why here</span>
+    </div>
+
+    <div class="why-grid">
+      <div class="reveal">
+        <h2 class="h-section" style="margin-bottom: 28px;">
+          AI commerce is moving faster than the security tooling.
+        </h2>
+
+        <p style="font-size: 16px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 18px;">
+          In Pakistan and MENA, voice agents are taking orders on WhatsApp, resolving cash-on-delivery disputes, and pulling customer records — often in the same conversation. The stacks underneath are a mix of LLM APIs, custom NLP, and local payment rails.
+        </p>
+
+        <p style="font-size: 16px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 18px;">
+          Most security tooling was built for SaaS dashboards and English-language chatbots. It doesn't understand code-switched Urdu-English, doesn't model COD dispute flows, and assumes you have a SOC team to tune it.
+        </p>
+
+        <p style="font-size: 16px; color: var(--text-secondary); line-height: 1.7;">
+          AgentX is built for the stack that's actually shipping. Default deny. Audited by default. Guardrails that understand the languages your customers use.
+        </p>
+      </div>
+
+      <!-- Right column -->
+      <div style="background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 10px; padding: 28px;">
+        <div class="mono" style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 22px;">
+          // where we ship
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 18px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="status-dot pulse" style="background: var(--accent);"></span>
+            <div>
+              <div style="font-size: 14px; color: var(--text-primary);">Karachi · Pakistan</div>
+              <div class="mono" style="font-size: 11px; color: var(--text-tertiary);">HQ · engineering</div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="status-dot" style="background: var(--accent);"></span>
+            <div>
+              <div style="font-size: 14px; color: var(--text-primary);">Dubai · UAE</div>
+              <div class="mono" style="font-size: 11px; color: var(--text-tertiary);">go-to-market · MENA</div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="status-dot" style="background: var(--accent); opacity: 0.35;"></span>
+            <div>
+              <div style="font-size: 14px; color: var(--text-tertiary);">Riyadh · KSA</div>
+              <div class="mono" style="font-size: 11px; color: var(--text-tertiary);">Q3 2026</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height: 1px; background: var(--border-subtle); margin: 24px 0;"></div>
+
+        <div class="mono" style="font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px;">
+          // first customers
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <span class="chip">voice commerce</span>
+          <span class="chip">cod disputes</span>
+          <span class="chip">whatsapp support</span>
+          <span class="chip">banking ops</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BUILT FOR BUILDERS -->
+<section id="builders">
+  <div class="container">
+    <div class="section-label reveal">
+      <span class="num">05</span><span class="line"></span><span>built for builders</span>
+    </div>
+
+    <div class="builder-grid">
+      <div class="reveal">
+        <h2 class="h-section" style="margin-bottom: 24px;">
+          5 minutes to your first guardrail.
+        </h2>
+
+        <p style="font-size: 16px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 32px;">
+          Install the SDK, define a policy, wrap the function. AgentX handles the audit log, the guardrail call, and the alert pipeline. No daemon, no sidecar, no agentic mesh to operate.
+        </p>
+
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--text-secondary);">
+          <li style="display: flex; gap: 14px; align-items: start;">
+            <span class="mono" style="color: var(--accent); font-size: 12px; padding-top: 1px;">01</span>
+            <span>Decorator-based — wraps your existing tool functions. No refactor.</span>
+          </li>
+          <li style="display: flex; gap: 14px; align-items: start;">
+            <span class="mono" style="color: var(--accent); font-size: 12px; padding-top: 1px;">02</span>
+            <span>Sync or async — works with LangChain, CrewAI, raw OpenAI, custom stacks.</span>
+          </li>
+          <li style="display: flex; gap: 14px; align-items: start;">
+            <span class="mono" style="color: var(--accent); font-size: 12px; padding-top: 1px;">03</span>
+            <span>Local-first — guard checks run in-process. Cloud logs are opt-in.</span>
+          </li>
+          <li style="display: flex; gap: 14px; align-items: start;">
+            <span class="mono" style="color: var(--accent); font-size: 12px; padding-top: 1px;">04</span>
+            <span>Open audit format — every decision emits a structured event you can ship anywhere.</span>
+          </li>
+        </ul>
+
+        <div class="mono" style="margin-top: 28px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--text-tertiary);">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 5px;">
+            <span style="color: var(--green);">$</span> pip install agentx
+          </span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 5px;">
+            <span style="color: var(--accent);">▸</span> npm i @agentx/sdk
+          </span>
+        </div>
+      </div>
+
+      <div class="reveal reveal-d-1">
+        <div class="code-window">
+          <div class="code-header">
+            <div class="code-dots"><span></span><span></span><span></span></div>
+            <div class="code-tabs">
+              <div class="code-tab active" data-tab="python" role="tab" tabindex="0">python</div>
+              <div class="code-tab" data-tab="ts" role="tab" tabindex="0">typescript</div>
+            </div>
+          </div>
+
+          <pre class="code-body" id="code-python" data-code-panel="python"><code><span class="syn-k">from</span> <span class="syn-v">agentx</span> <span class="syn-k">import</span> <span class="syn-v">AgentX</span><span class="syn-p">,</span> <span class="syn-v">Policy</span><span class="syn-p">,</span> <span class="syn-v">Action</span>
+
+<span class="syn-v">ax</span> <span class="syn-o">=</span> <span class="syn-f">AgentX</span><span class="syn-p">(</span><span class="syn-v">api_key</span><span class="syn-o">=</span><span class="syn-s">"ax_live_..."</span><span class="syn-p">)</span>
+
+<span class="syn-c"># 1. Declare what your agent is allowed to do</span>
+<span class="syn-v">policy</span> <span class="syn-o">=</span> <span class="syn-f">Policy</span><span class="syn-p">(</span>
+    <span class="syn-v">allow</span><span class="syn-o">=</span><span class="syn-p">[</span>
+        <span class="syn-f">Action</span><span class="syn-p">(</span><span class="syn-s">"refund.create"</span><span class="syn-p">,</span> <span class="syn-v">limit</span><span class="syn-o">=</span><span class="syn-s">"$500/day"</span><span class="syn-p">),</span>
+        <span class="syn-f">Action</span><span class="syn-p">(</span><span class="syn-s">"customer.read"</span><span class="syn-p">),</span>
+    <span class="syn-p">],</span>
+    <span class="syn-v">deny</span><span class="syn-o">=</span><span class="syn-p">[</span><span class="syn-f">Action</span><span class="syn-p">(</span><span class="syn-s">"customer.delete"</span><span class="syn-p">)],</span>
+<span class="syn-p">)</span>
+
+<span class="syn-c"># 2. Wrap any tool call</span>
+<span class="syn-m">@ax.guard</span><span class="syn-p">(</span><span class="syn-v">policy</span><span class="syn-o">=</span><span class="syn-v">policy</span><span class="syn-p">,</span> <span class="syn-v">on_block</span><span class="syn-o">=</span><span class="syn-s">"alert"</span><span class="syn-p">)</span>
+<span class="syn-k">def</span> <span class="syn-f">refund_order</span><span class="syn-p">(</span><span class="syn-v">order_id</span><span class="syn-p">:</span> <span class="syn-v">str</span><span class="syn-p">,</span> <span class="syn-v">amount</span><span class="syn-p">:</span> <span class="syn-v">float</span><span class="syn-p">):</span>
+    <span class="syn-k">return</span> <span class="syn-v">stripe</span><span class="syn-p">.</span><span class="syn-v">refunds</span><span class="syn-p">.</span><span class="syn-f">create</span><span class="syn-p">(</span>
+        <span class="syn-v">order</span><span class="syn-o">=</span><span class="syn-v">order_id</span><span class="syn-p">,</span> <span class="syn-v">amount</span><span class="syn-o">=</span><span class="syn-v">amount</span>
+    <span class="syn-p">)</span>
+
+<span class="syn-c"># 3. Agent calls it like normal — AgentX intercepts</span>
+<span class="syn-v">result</span> <span class="syn-o">=</span> <span class="syn-f">refund_order</span><span class="syn-p">(</span><span class="syn-s">"ord_4921"</span><span class="syn-p">,</span> <span class="syn-n">49.99</span><span class="syn-p">)</span></code></pre>
+
+          <pre class="code-body" id="code-ts" data-code-panel="ts" style="display: none;"><code><span class="syn-k">import</span> <span class="syn-p">{</span> <span class="syn-v">AgentX</span><span class="syn-p">,</span> <span class="syn-v">Policy</span> <span class="syn-p">}</span> <span class="syn-k">from</span> <span class="syn-s">"@agentx/sdk"</span><span class="syn-p">;</span>
+
+<span class="syn-k">const</span> <span class="syn-v">ax</span> <span class="syn-o">=</span> <span class="syn-k">new</span> <span class="syn-f">AgentX</span><span class="syn-p">({</span> <span class="syn-v">apiKey</span><span class="syn-p">:</span> <span class="syn-s">"ax_live_..."</span> <span class="syn-p">});</span>
+
+<span class="syn-c">// 1. Declare what your agent is allowed to do</span>
+<span class="syn-k">const</span> <span class="syn-v">policy</span><span class="syn-p">:</span> <span class="syn-t">Policy</span> <span class="syn-o">=</span> <span class="syn-p">{</span>
+  <span class="syn-v">allow</span><span class="syn-p">:</span> <span class="syn-p">[</span>
+    <span class="syn-p">{</span> <span class="syn-v">action</span><span class="syn-p">:</span> <span class="syn-s">"refund.create"</span><span class="syn-p">,</span> <span class="syn-v">limit</span><span class="syn-p">:</span> <span class="syn-s">"$500/day"</span> <span class="syn-p">},</span>
+    <span class="syn-p">{</span> <span class="syn-v">action</span><span class="syn-p">:</span> <span class="syn-s">"customer.read"</span> <span class="syn-p">},</span>
+  <span class="syn-p">],</span>
+  <span class="syn-v">deny</span><span class="syn-p">:</span> <span class="syn-p">[</span> <span class="syn-p">{</span> <span class="syn-v">action</span><span class="syn-p">:</span> <span class="syn-s">"customer.delete"</span> <span class="syn-p">}</span> <span class="syn-p">],</span>
+<span class="syn-p">};</span>
+
+<span class="syn-c">// 2. Wrap any async handler</span>
+<span class="syn-k">export const</span> <span class="syn-v">refundOrder</span> <span class="syn-o">=</span> <span class="syn-v">ax</span><span class="syn-p">.</span><span class="syn-f">guard</span><span class="syn-p">({</span> <span class="syn-v">policy</span><span class="syn-p">,</span> <span class="syn-v">onBlock</span><span class="syn-p">:</span> <span class="syn-s">"alert"</span> <span class="syn-p">},</span>
+  <span class="syn-k">async</span> <span class="syn-p">(</span><span class="syn-v">orderId</span><span class="syn-p">:</span> <span class="syn-v">string</span><span class="syn-p">,</span> <span class="syn-v">amount</span><span class="syn-p">:</span> <span class="syn-v">number</span><span class="syn-p">)</span> <span class="syn-p">=&gt;</span> <span class="syn-p">{</span>
+    <span class="syn-k">return</span> <span class="syn-v">stripe</span><span class="syn-p">.</span><span class="syn-v">refunds</span><span class="syn-p">.</span><span class="syn-f">create</span><span class="syn-p">({</span> <span class="syn-v">order</span><span class="syn-p">:</span> <span class="syn-v">orderId</span><span class="syn-p">,</span> <span class="syn-v">amount</span> <span class="syn-p">});</span>
+  <span class="syn-p">}</span>
+<span class="syn-p">);</span>
+
+<span class="syn-c">// 3. Agent calls it like normal — AgentX intercepts</span>
+<span class="syn-k">await</span> <span class="syn-f">refundOrder</span><span class="syn-p">(</span><span class="syn-s">"ord_4921"</span><span class="syn-p">,</span> <span class="syn-n">49.99</span><span class="syn-p">);</span></code></pre>
+        </div>
+
+        <div class="mono" style="margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--text-tertiary); align-items: center;">
+          <span style="color: var(--green);">●</span>
+          <span>open-source core · Apache 2.0</span>
+          <span style="color: var(--border-default);">/</span>
+          <span>cloud audit add-on · self-host supported</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA / WAITLIST -->
+<section id="waitlist" style="padding-bottom: 80px;">
+  <div class="container">
+    <div style="max-width: 640px; margin: 0 auto; text-align: center;">
+      <div class="section-label reveal" style="justify-content: center;">
+        <span class="num">06</span><span class="line"></span><span>early access</span>
+      </div>
+
+      <h2 class="h-section reveal reveal-d-1">
+        Get the keys before the public launch.
+      </h2>
+
+      <p class="reveal reveal-d-2" style="margin-top: 20px; font-size: 16px; color: var(--text-secondary); line-height: 1.7;">
+        We're onboarding teams shipping voice, chat, or automation agents that handle money or customer data. Drop your email — we'll be in touch within 48 hours.
+      </p>
+
+      <form id="waitlist-form" class="reveal reveal-d-3" style="margin-top: 40px;" novalidate>
+        <div class="form-row" style="margin: 0 auto;">
+          <label for="email-input" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Work email</label>
+          <input
+            type="email"
+            id="email-input"
+            class="form-input"
+            placeholder="founder@yourcompany.ai"
+            autocomplete="email"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn-primary" id="submit-btn">
+            <span id="btn-text">Request access</span>
+            <svg id="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <svg id="btn-spinner" style="display:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <svg id="btn-check" style="display:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="form-hint" id="form-hint">&nbsp;</div>
+      </form>
+
+      <div class="reveal reveal-d-4" style="margin-top: 28px; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-tertiary);">
+        <span>12 teams in current beta</span>
+        <span style="color: var(--border-default);">·</span>
+        <span>Q3 cohort filling up</span>
+        <span style="color: var(--border-default);">·</span>
+        <span>No credit card</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="border-top: 1px solid var(--border-subtle); padding: 56px 0 32px;">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="#" class="wordmark" style="margin-bottom: 16px;">
+          <span class="wordmark-icon">X</span>
+          <span class="mono" style="font-size: 14px; font-weight: 500;">AgentX</span>
+        </a>
+        <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-top: 14px; max-width: 320px;">
+          Security infrastructure for AI agents. Built first for AI commerce in Pakistan and MENA.
+        </p>
+        <div class="status-inline" style="margin-top: 18px;">
+          <span class="status-dot pulse"></span>
+          <span>All systems operational</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="mono" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-tertiary); margin-bottom: 16px;">Product</div>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 11px; font-size: 13px;">
+          <li><a href="#product" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Overview</a></li>
+          <li><a href="#how" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">How it works</a></li>
+          <li><a href="#builders" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Quickstart</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="mono" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-tertiary); margin-bottom: 16px;">Developers</div>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 11px; font-size: 13px;">
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Documentation</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">API reference</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">GitHub</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Status</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="mono" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-tertiary); margin-bottom: 16px;">Company</div>
+        <ul style="list-style: none; display: flex; flex-direction: column; gap: 11px; font-size: 13px;">
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">About</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Contact</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">Twitter / X</a></li>
+          <li><a href="#" class="hover-underline" style="color: var(--text-secondary); text-decoration: none;">LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div class="mono" style="font-size: 11px; color: var(--text-tertiary); display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span>© 2026 AgentX</span>
+        <span style="color: var(--border-default);">·</span>
+        <span>Karachi · Pakistan</span>
+        <span style="color: var(--border-default);">·</span>
+        <span>Built with intent.</span>
+      </div>
+      <div class="mono" style="font-size: 11px; color: var(--text-tertiary); display: flex; gap: 24px;">
+        <a href="#" class="hover-underline" style="color: var(--text-tertiary); text-decoration: none;">Privacy</a>
+        <a href="#" class="hover-underline" style="color: var(--text-tertiary); text-decoration: none;">Terms</a>
+        <a href="#" class="hover-underline" style="color: var(--text-tertiary); text-decoration: none;">Security</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+<script>
+  // Fade-in on scroll
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) entry.target.classList.add('is-visible');
+    });
+  }, { threshold: 0.05, rootMargin: '0px 0px -20px 0px' });
+  document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+
+  // Fallback: ensure reveals fire even if observer doesn't (headless, JS-disabled environments, etc.)
+  // Anything in the initial viewport fires immediately.
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.reveal').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) {
+        el.classList.add('is-visible');
+      }
+    });
+  });
+  // After 1.2s, fire everything within 1.5 viewports down (covers headless full-page capture).
+  setTimeout(() => {
+    document.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.5) el.classList.add('is-visible');
+    });
+  }, 1200);
+  // Final safety net: after 3s, reveal everything (graceful degradation).
+  setTimeout(() => {
+    document.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => el.classList.add('is-visible'));
+  }, 3000);
+
+  // Code tabs
+  document.querySelectorAll('.code-tab').forEach((tab) => {
+    const activate = () => {
+      const target = tab.dataset.tab;
+      tab.parentElement.querySelectorAll('.code-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      const wrapper = tab.closest('.code-window');
+      wrapper.querySelectorAll('[data-code-panel]').forEach((panel) => {
+        panel.style.display = panel.dataset.codePanel === target ? 'block' : 'none';
+      });
+    };
+    tab.addEventListener('click', activate);
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+    });
+  });
+
+  // Copy buttons
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copy);
+      if (!target) return;
+      const text = target.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const original = btn.textContent;
+      btn.textContent = 'copied';
+      btn.style.color = 'var(--green)';
+      btn.style.borderColor = 'var(--green)';
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 1500);
+    });
+  });
+
+  // Card mouse-position glow
+  document.querySelectorAll('.card-hover-glow').forEach((card) => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      card.style.setProperty('--mouse-x', x + '%');
+      card.style.setProperty('--mouse-y', y + '%');
+    });
+  });
+
+  // Waitlist form
+  const form = document.getElementById('waitlist-form');
+  const input = document.getElementById('email-input');
+  const hint = document.getElementById('form-hint');
+  const btn = document.getElementById('submit-btn');
+  const btnText = document.getElementById('btn-text');
+  const btnArrow = document.getElementById('btn-arrow');
+  const btnSpinner = document.getElementById('btn-spinner');
+  const btnCheck = document.getElementById('btn-check');
+
+  const validateEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+  function setHint(state, msg) {
+    input.classList.remove('valid', 'invalid');
+    hint.classList.remove('error', 'success');
+    if (state === 'valid') {
+      input.classList.add('valid');
+      hint.classList.add('success');
+      hint.textContent = msg;
+    } else if (state === 'invalid') {
+      input.classList.add('invalid');
+      hint.classList.add('error');
+      hint.textContent = msg;
+    } else if (state === 'success') {
+      input.classList.add('valid');
+      hint.classList.add('success');
+      hint.textContent = msg;
+    } else {
+      hint.innerHTML = '&nbsp;';
+    }
+  }
+
+  input.addEventListener('input', () => {
+    const v = input.value.trim();
+    if (!v) { setHint('idle'); return; }
+    if (validateEmail(v)) setHint('valid', 'looks good · we’ll be in touch');
+    else setHint('invalid', 'enter a valid work email');
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!validateEmail(v)) {
+      setHint('invalid', 'enter a valid email to continue');
+      input.focus();
+      return;
+    }
+    btn.disabled = true;
+    btnText.textContent = 'sending...';
+    btnArrow.style.display = 'none';
+    btnSpinner.style.display = 'inline';
+
+    // Simulated submission
+    setTimeout(() => {
+      btnText.textContent = 'added to waitlist';
+      btn.style.background = 'var(--green)';
+      btn.style.color = '#08080a';
+      btnSpinner.style.display = 'none';
+      btnCheck.style.display = 'inline';
+      setHint('success', "you're on the list. we'll email within 48h.");
+      input.value = '';
+      input.disabled = true;
+    }, 850);
+  });
+
+  /* ===== Three.js particle field ===== */
+  (function initHeroCanvas() {
+    if (typeof THREE === 'undefined') return;
+    const canvas = document.getElementById('hero-canvas');
+    if (!canvas) return;
+    const hero = canvas.parentElement;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+    camera.position.z = 8;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    function size() {
+      const r = hero.getBoundingClientRect();
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / r.height;
+      camera.updateProjectionMatrix();
+    }
+    size();
+    window.addEventListener('resize', size);
+
+    // Particle system — small dots, low opacity, slow drift
+    const COUNT = 220;
+    const positions = new Float32Array(COUNT * 3);
+    const seeds = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      positions[i * 3 + 0] = (Math.random() - 0.5) * 18;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 8;
+      seeds[i] = Math.random() * Math.PI * 2;
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0x4d8cff,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.55,
+      sizeAttenuation: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const points = new THREE.Points(geom, mat);
+    scene.add(points);
+
+    // A few connecting lines (constellation effect) — sparse
+    const LINE_COUNT = 35;
+    const linePositions = new Float32Array(LINE_COUNT * 2 * 3);
+    const lineData = [];
+    for (let i = 0; i < LINE_COUNT; i++) {
+      const a = Math.floor(Math.random() * COUNT);
+      const b = Math.floor(Math.random() * COUNT);
+      lineData.push({ a, b });
+    }
+    const lineGeom = new THREE.BufferGeometry();
+    lineGeom.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x4d8cff,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const lines = new THREE.LineSegments(lineGeom, lineMat);
+    scene.add(lines);
+
+    // Mouse parallax
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    window.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    let frameId;
+    const start = performance.now();
+    function tick(now) {
+      const t = (now - start) / 1000;
+      // Lerp mouse
+      mouse.x += (mouse.tx - mouse.x) * 0.05;
+      mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+      // Drift particles
+      const pos = geom.attributes.position.array;
+      for (let i = 0; i < COUNT; i++) {
+        const s = seeds[i];
+        pos[i * 3 + 1] += Math.sin(t * 0.4 + s) * 0.0015;
+        pos[i * 3 + 0] += Math.cos(t * 0.3 + s * 1.7) * 0.0010;
+      }
+      geom.attributes.position.needsUpdate = true;
+
+      // Update lines
+      const lp = lineGeom.attributes.position.array;
+      for (let i = 0; i < LINE_COUNT; i++) {
+        const a = pos[lineData[i].a * 3 + 0];
+        const ay = pos[lineData[i].a * 3 + 1];
+        const az = pos[lineData[i].a * 3 + 2];
+        const b = pos[lineData[i].b * 3 + 0];
+        const by = pos[lineData[i].b * 3 + 1];
+        const bz = pos[lineData[i].b * 3 + 2];
+        lp[i * 6 + 0] = a; lp[i * 6 + 1] = ay; lp[i * 6 + 2] = az;
+        lp[i * 6 + 3] = b; lp[i * 6 + 4] = by; lp[i * 6 + 5] = bz;
+      }
+      lineGeom.attributes.position.needsUpdate = true;
+
+      // Camera parallax
+      camera.position.x = mouse.x * 0.6;
+      camera.position.y = -mouse.y * 0.4;
+      camera.lookAt(0, 0, 0);
+
+      // Slow rotation of the whole field
+      points.rotation.y = Math.sin(t * 0.05) * 0.1;
+      lines.rotation.copy(points.rotation);
+
+      renderer.render(scene, camera);
+      frameId = requestAnimationFrame(tick);
+    }
+
+    // Respect reduced motion
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      frameId = requestAnimationFrame(tick);
+    } else {
+      renderer.render(scene, camera);
+    }
+
+    // Pause when hero out of view
+    const heroObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          if (!frameId && !reduce) frameId = requestAnimationFrame(tick);
+        } else if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = null;
+        }
+      });
+    });
+    heroObs.observe(hero);
+  })();
+
+  /* ===== Cursor glow (scoped to hero) ===== */
+  (function initCursorGlow() {
+    const glow = document.getElementById('cursor-glow');
+    const hero = document.querySelector('.hero');
+    if (!glow || !hero) return;
+    let x = window.innerWidth / 2, y = window.innerHeight / 2;
+    let tx = x, ty = y;
+    let inHero = false;
+    let active = false;
+
+    window.addEventListener('mousemove', (e) => {
+      tx = e.clientX; ty = e.clientY;
+      const r = hero.getBoundingClientRect();
+      inHero = e.clientY >= r.top && e.clientY <= r.bottom;
+      if (inHero && !active) { active = true; glow.classList.add('active'); }
+      else if (!inHero && active) { active = false; glow.classList.remove('active'); }
+    });
+
+    function loop() {
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      glow.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+
+  /* ===== Arrow draw on scroll ===== */
+  const arrowObs = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('animate');
+        arrowObs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.4 });
+  document.querySelectorAll('.step-arrow').forEach((el) => arrowObs.observe(el));
+
+  /* ===== Section label reveal ===== */
+  const labelObs = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) entry.target.classList.add('is-visible');
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.section-label').forEach((el) => labelObs.observe(el));
+
+  /* ===== Magnetic CTA button ===== */
+  (function initMagnetic() {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    const target = document.querySelector('.btn-primary[href="#waitlist"]');
+    if (!target) return;
+    target.classList.add('btn-magnetic');
+    let raf = null;
+    target.addEventListener('mousemove', (e) => {
+      const r = target.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dx = (e.clientX - cx) * 0.18;
+      const dy = (e.clientY - cy) * 0.22;
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        target.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+    });
+    target.addEventListener('mouseleave', () => {
+      if (raf) cancelAnimationFrame(raf);
+      target.style.transform = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
