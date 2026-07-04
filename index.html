@@ -692,6 +692,131 @@
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-3px); }
   }
+
+  /* ===== Mobile menu ===== */
+  .nav-menu-btn {
+    display: none;
+    background: transparent;
+    border: 1px solid var(--border-default);
+    color: var(--text-primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    transition: border-color 0.2s, color 0.2s;
+    touch-action: manipulation;
+  }
+  .nav-menu-btn:hover,
+  .nav-menu-btn:active {
+    border-color: var(--border-strong);
+    color: var(--accent);
+  }
+  .nav-menu-btn .icon-close { display: none; }
+  .nav-menu-btn[aria-expanded="true"] .icon-menu { display: none; }
+  .nav-menu-btn[aria-expanded="true"] .icon-close { display: block; }
+  .nav-menu-btn svg { display: block; }
+
+  .mobile-menu {
+    display: none;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    background: rgba(10, 10, 10, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 4px 24px 22px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+  }
+  .mobile-menu.is-open { display: block; }
+  .mobile-menu .menu-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border-subtle);
+    transition: color 0.15s;
+    touch-action: manipulation;
+  }
+  .mobile-menu .menu-link:hover,
+  .mobile-menu .menu-link:active { color: var(--text-primary); }
+  .mobile-menu .menu-link .arrow { color: var(--text-quaternary); font-size: 14px; }
+  .mobile-menu .menu-cta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .mobile-menu .menu-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  .mobile-menu .menu-cta { width: 100%; box-sizing: border-box; }
+
+  @media (max-width: 820px) {
+    .nav-menu-btn { display: inline-flex; }
+    .nav-right-cluster { display: none; }
+  }
+
+  /* ===== Touch device optimizations ===== */
+  @media (hover: none) {
+    .card-hover-glow::before { display: none; }
+  }
+  a, button, .code-tab, .copy-btn { touch-action: manipulation; }
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* ===== Mobile type/spacing tweaks ===== */
+  @media (max-width: 480px) {
+    .brand-logo { width: 200px; height: auto; }
+    .wordmark-logo { width: 100px; height: auto; }
+    .wordmark > .mono { font-size: 10px; padding: 1px 5px; }
+    section { padding: 64px 0; }
+    .hero { padding-top: 88px; padding-bottom: 48px; }
+    .container { padding: 0 20px; }
+    .code-header { padding: 8px 10px; }
+  }
+
+  /* ===== Form input — prevent iOS zoom on focus ===== */
+  .form-input { font-size: 16px; }
+  @media (min-width: 521px) {
+    .form-input { font-size: 13px; }
+  }
+
+  /* ===== Hero on short landscape phones ===== */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .hero { min-height: 540px; padding-top: 76px; padding-bottom: 32px; }
+  }
+
+  /* ===== Code tabs — touch friendly ===== */
+  @media (max-width: 640px) {
+    .code-tab { padding: 8px 12px; font-size: 12px; }
+  }
+
+  /* ===== Reveal motion gentler on mobile ===== */
+  @media (max-width: 820px) {
+    .reveal { transform: translateY(10px); transition-duration: 0.6s; }
+  }
+
+  /* ===== Reduce large inline margins that overflow on mobile ===== */
+  @media (max-width: 640px) {
+    .decisions { margin-top: 40px; }
+    .product-grid { gap: 12px; }
+    .why-grid { gap: 24px; }
+  }
 </style>
 </head>
 <body>
@@ -720,12 +845,29 @@
       <a href="#builders" class="hover-underline">Docs</a>
       <a href="#" class="hover-underline">GitHub</a>
     </div>
-    <div style="display: flex; align-items: center; gap: 16px;">
+    <div class="nav-right-cluster" style="display: flex; align-items: center; gap: 16px;">
       <span class="status-inline hide-below-sm">
         <span class="status-dot pulse"></span>
         <span>Private beta</span>
       </span>
       <a href="#waitlist" class="btn-secondary" style="font-size: 12px; padding: 8px 14px;">Get early access</a>
+      <button class="nav-menu-btn" id="nav-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg class="icon-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <svg class="icon-close" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#product" class="menu-link"><span>Product</span><span class="arrow">→</span></a>
+    <a href="#how" class="menu-link"><span>How it works</span><span class="arrow">→</span></a>
+    <a href="#builders" class="menu-link"><span>Docs</span><span class="arrow">→</span></a>
+    <a href="#" class="menu-link"><span>GitHub</span><span class="arrow">→</span></a>
+    <div class="menu-cta-row">
+      <span class="menu-status">
+        <span class="status-dot pulse"></span>
+        <span>Private beta · 12 teams</span>
+      </span>
+      <a href="#waitlist" class="btn-primary menu-cta">Get early access</a>
     </div>
   </div>
 </nav>
@@ -1435,6 +1577,11 @@
     if (!canvas) return;
     const hero = canvas.parentElement;
 
+    // Skip heavy WebGL animation on touch devices to save battery and avoid jank.
+    const isTouch = window.matchMedia('(hover: none)').matches;
+    const isSmall = window.matchMedia('(max-width: 820px)').matches;
+    if (isTouch || isSmall) return;
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
     camera.position.z = 8;
@@ -1615,10 +1762,38 @@
   }, { threshold: 0.3 });
   document.querySelectorAll('.section-label').forEach((el) => labelObs.observe(el));
 
+  /* ===== Mobile menu toggle ===== */
+  (function initMobileMenu() {
+    const btn = document.getElementById('nav-menu-btn');
+    const menu = document.getElementById('mobile-menu');
+    if (!btn || !menu) return;
+
+    const setOpen = (open) => {
+      menu.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+
+    btn.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')));
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.classList.contains('is-open')) setOpen(false);
+    });
+    let resizeT;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => {
+        if (window.innerWidth > 820 && menu.classList.contains('is-open')) setOpen(false);
+      }, 120);
+    });
+  })();
+
   /* ===== Magnetic CTA button ===== */
   (function initMagnetic() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
+    const isTouch = window.matchMedia('(hover: none)').matches;
+    if (isTouch) return;
     const target = document.querySelector('.btn-primary[href="#waitlist"]');
     if (!target) return;
     target.classList.add('btn-magnetic');
