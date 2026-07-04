@@ -1310,6 +1310,10 @@
       </p>
 
       <form id="waitlist-form" class="reveal reveal-d-3" style="margin-top: 40px;" novalidate>
+        <div style="position:absolute;left:-9999px;top:-9999px;height:0;width:0;overflow:hidden;" aria-hidden="true">
+          <label for="hp-company">Company</label>
+          <input type="text" id="hp-company" name="company" tabindex="-1" autocomplete="off">
+        </div>
         <div class="form-row" style="margin: 0 auto;">
           <label for="email-input" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Work email</label>
           <input
@@ -1544,7 +1548,7 @@
     else setHint('invalid', 'enter a valid work email');
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = input.value.trim();
     if (!validateEmail(v)) {
@@ -1557,8 +1561,21 @@
     btnArrow.style.display = 'none';
     btnSpinner.style.display = 'inline';
 
-    // Simulated submission
-    setTimeout(() => {
+    try {
+      const res = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: v,
+          company: document.getElementById('hp-company').value,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+
       btnText.textContent = 'added to waitlist';
       btn.style.background = 'var(--green)';
       btn.style.color = '#08080a';
@@ -1567,7 +1584,13 @@
       setHint('success', "you're on the list. we'll email within 48h.");
       input.value = '';
       input.disabled = true;
-    }, 850);
+    } catch (err) {
+      btn.disabled = false;
+      btnText.textContent = 'Request access';
+      btnArrow.style.display = 'inline';
+      btnSpinner.style.display = 'none';
+      setHint('error', err.message || 'something went wrong — try again');
+    }
   });
 
   /* ===== Three.js particle field ===== */

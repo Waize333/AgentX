@@ -1,0 +1,27 @@
+# env files — never commit secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# build artifacts (Vercel/Netlify/etc.)
+.next/
+.vercel/
+.netlify/
+dist/
+build/
+node_modules/
+
+# local serverless test output
+.test-out/
