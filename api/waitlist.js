@@ -1,5 +1,5 @@
 // Vercel serverless function — POST /api/waitlist
-// Sends a "new waitlist signup" notification email via Resend.
+// Sends a "new pilot request" notification email via Resend.
 //
 // Env vars to set in Vercel → Project → Settings → Environment Variables:
 //   RESEND_API_KEY   your Resend API key (re_...)
@@ -15,21 +15,20 @@
 //   Cloudflare Pages: move to /functions/api/waitlist.js and return a `Response`.
 
 module.exports = async (req, res) => {
-  // CORS — only matters if the API lives on a different origin than the site.
-  // Lock this down to your real domain once you know it.
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  // Same-origin only: the form is served from the same site, so no CORS headers.
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { email, company } = req.body || {};
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const field = (key, max) => (typeof body[key] === 'string' ? body[key].trim().slice(0, max) : '');
+  const email = field('email', 200);
+  const name = field('name', 100).replace(/[\r\n]+/g, ' ');
+  const org = field('org', 120).replace(/[\r\n]+/g, ' ');
+  const agent = field('agent', 1500);
 
   // Honeypot — bots fill hidden fields, humans don't. Silently succeed and drop.
-  if (company) return res.status(200).json({ success: true });
+  if (body.website) return res.status(200).json({ success: true });
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -59,16 +58,19 @@ module.exports = async (req, res) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: `AgentX Waitlist <${fromEmail}>`,
+        from: `AgentX Website <${fromEmail}>`,
         to: teamEmail,
         reply_to: email,
-        subject: `New waitlist signup — ${email}`,
+        subject: `AgentX pilot request from ${name || email}`,
         html: `<!DOCTYPE html><html><body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 24px; color: #1a1a1a; background: #fafafa;">
           <div style="max-width: 480px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 28px;">
-            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #888; margin-bottom: 8px;">AgentX · Waitlist</div>
-            <h2 style="margin: 0 0 20px; font-size: 18px; font-weight: 600;">New signup</h2>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #888; margin-bottom: 8px;">AgentX · Website</div>
+            <h2 style="margin: 0 0 20px; font-size: 18px; font-weight: 600;">New pilot request</h2>
             <table style="border-collapse: collapse; font-size: 14px; width: 100%;">
               <tr><td style="padding: 8px 0; color: #666; width: 80px;">Email</td><td style="padding: 8px 0;"><strong>${escape(email)}</strong></td></tr>
+              <tr><td style="padding: 8px 0; color: #666;">Name</td><td style="padding: 8px 0;">${escape(name)}</td></tr>
+              <tr><td style="padding: 8px 0; color: #666;">Company</td><td style="padding: 8px 0;">${escape(org)}</td></tr>
+              <tr><td style="padding: 8px 0; color: #666;">Agent</td><td style="padding: 8px 0; white-space: pre-wrap;">${escape(agent)}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Time</td><td style="padding: 8px 0;">${submittedAt}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Page</td><td style="padding: 8px 0; word-break: break-all;">${escape(referer)}</td></tr>
             </table>
@@ -77,7 +79,7 @@ module.exports = async (req, res) => {
             </p>
           </div>
         </body></html>`,
-        text: `New AgentX waitlist signup\n\nEmail: ${email}\nTime: ${submittedAt}\nPage: ${referer}\n\nReply directly to this email to reach the signup.`,
+        text: `New AgentX pilot request\n\nName: ${name}\nEmail: ${email}\nCompany: ${org}\nAgent: ${agent}\nTime: ${submittedAt}\nPage: ${referer}\n\nReply directly to this email to reach them.`,
       }),
     });
 
