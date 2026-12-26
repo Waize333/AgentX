@@ -71,6 +71,35 @@ function mask() {
 }
 msg.oninput = mask; mask();
 
+/* the dashboard: a working model of the real one, with made-up data */
+const CREW = [{ n: 'Payments agent', who: 'Ayesha, finance' }, { n: 'Lettings agent', who: 'Bilal, branch 4' }, { n: 'Purchasing agent', who: 'Hamza, operations' }, { n: 'Records agent', who: 'Sana, front desk' }].map(a => ({ ...a, on: true }));
+const DEEDS = [[0, 'Pay a Rs 8,000 electricity bill', 'Allowed', 'Payments up to Rs 100,000'], [3, 'Read tomorrow’s appointments', 'Allowed', 'Read appointments'], [1, 'Book a flat viewing', 'Allowed', 'Manage viewings'], [2, 'Pay a new supplier Rs 1,200,000', 'Held', 'Above Rs 200,000, ask a person'], [3, 'Export the whole patient list', 'Stopped', 'Export is not on its list'], [2, 'Order 200 bearings', 'Allowed', 'Orders up to 500 units'], [1, 'Lower a rent by 2%', 'Allowed', 'Rent changes up to 3%'], [0, 'Change its own payment limit', 'Stopped', 'Not on its list'], [1, 'Return a Rs 500,000 deposit', 'Held', 'Above Rs 200,000, ask a person'], [3, 'Send an SMS reminder', 'Allowed', 'Reminders, phone number masked'], [2, 'Follow an order hidden in a PDF', 'Stopped', 'Guardrail: hidden instruction'], [0, 'Check an account balance', 'Allowed', 'Read balances'], [0, 'Transfer Rs 240,000', 'Held', 'Above Rs 200,000, ask a person'], [1, 'Send a rent quote', 'Allowed', 'Send quotes']];
+const log = [], queue = []; let di = 0, uid = 0, filter = '', simT = 9 * 3600 + 720; const K = { Allowed: 'ok', Held: 'wait' }, tell = t => { $('#say').textContent = t; };
+const row = (e, fresh) => { const li = document.createElement('li'); if (fresh) li.className = 'new'; li.innerHTML = `<details><summary><time>${e.t}</time><b>${e.d}</b><span>${CREW[e.a].n}</span><em class="${K[e.r] || 'no'}">${e.r}</em></summary><dl><dt>Working for</dt><dd>${CREW[e.a].who}</dd><dt>Rule</dt><dd>${e.y}</dd><dt>Entry</dt><dd>${e.id}, sealed to entry ${e.id - 1}</dd></dl></details>`; return li; };
+function record(a, d, r, y) { simT += 7 + (uid * 13) % 40; const e = { id: 4180 + ++uid, a, d, r, y, t: [simT / 3600, simT / 60 % 60, simT % 60].map(v => String(v | 0).padStart(2, '0')).join(':') }; log.unshift(e); if (log.length > 60) log.pop(); for (const [l, max] of [[$('#feed'), 8], [$('#audit'), 60]]) { if (l.id === 'audit' && filter && filter !== r) continue; l.prepend(row(e, true)); while (l.children.length > max) l.lastChild.remove(); } return e; }
+function deed() { for (let i = 0; i < DEEDS.length; i++) { const [a, d, r, y] = DEEDS[di++ % DEEDS.length]; if (!CREW[a].on || (r === 'Held' && (queue.length > 2 || queue.some(q => q.d === d)))) continue; const e = record(a, d, r, y); if (r === 'Held') queue.push(e); refresh(r === 'Held'); return; } }
+const reqHTML = q => `<div class="req"><div><b>${q.d}</b><span>${CREW[q.a].n}, working for ${CREW[q.a].who}</span></div><div class="two"><button class="btn" type="button" data-ok="${q.id}" aria-label="Approve: ${q.d}">Approve</button><button class="btn line" type="button" data-deny="${q.id}" aria-label="Deny: ${q.d}">Deny</button></div></div>`;
+function refresh(q = true) {
+  const n = queue.length, live = CREW.filter(a => a.on).length; $('#hl').textContent = n ? `${n} ${n > 1 ? 'actions need' : 'action needs'} your approval` : live ? 'Your agents are protected' : 'All agents are suspended'; $('#n-appr').textContent = n || '';
+  $('#sum').textContent = `${live} of ${CREW.length} agents working. ${log.filter(e => e.r === 'Stopped').length} actions stopped so far this morning.`;
+  if (!q) return; $('#next').innerHTML = n ? reqHTML(queue[0]) : ''; $('#queue').innerHTML = n ? queue.map(reqHTML).join('') : '<p class="none">Nothing is waiting. The next big step will appear here.</p>';
+  $('#crew').innerHTML = CREW.map((a, i) => `<li><div><b>${a.n}</b><span>Works for ${a.who}</span></div><em class="${a.on ? 'ok' : 'no'}">${a.on ? 'Active' : 'Suspended'}</em><button class="btn line" type="button" data-agent="${i}" aria-label="${a.on ? 'Suspend' : 'Bring back'} ${a.n}">${a.on ? 'Suspend' : 'Bring back'}</button></li>`).join('');
+}
+$('#con').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const id = +(b.dataset.ok || b.dataset.deny);
+  if (id) { const i = queue.findIndex(q => q.id === id), q = queue.splice(i, 1)[0], ok = !!b.dataset.ok; record(q.a, q.d, ok ? 'Allowed' : 'Stopped', ok ? 'Approved by you, then checked again' : 'Denied by you'); refresh(); sound.fx('stamp'); tell(ok ? 'Approved and recorded.' : 'Denied and recorded.'); const next = $('.pane [role=tabpanel]:not([hidden]) .req button'); (next || $('.rail [aria-selected=true]')).focus({ preventScroll: true }); }
+  else if (b.dataset.agent) { const i = +b.dataset.agent, a = CREW[i]; a.on = !a.on; if (!a.on) for (let k = queue.length; k--;) if (queue[k].a === i) queue.splice(k, 1); record(i, a.on ? 'Agent brought back' : 'Agent suspended', a.on ? 'Allowed' : 'Stopped', 'Decision made by you'); refresh(); sound.fx(a.on ? 'up' : 'off'); tell(`${a.n} ${a.on ? 'is active again' : 'is suspended'}.`); $(`[data-agent="${i}"]`).focus({ preventScroll: true }); }
+  else if ('f' in b.dataset) { filter = b.dataset.f; $$('.flt button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#audit').replaceChildren(...log.filter(x => !filter || x.r === filter).map(x => row(x))); sound.fx('tick'); }
+  else if (b.role === 'tab' || b.getAttribute('role') === 'tab') { $$('.rail [role=tab]').forEach(t => { const on = t === b; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; }); $('.pane').scrollTop = 0; sound.fx('tick'); }
+});
+$('.rail').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const t = $$('.rail [role=tab]'), n = t[(t.indexOf(document.activeElement) + d + t.length) % t.length]; n.click(); n.focus(); });
+for (let i = 0; i < 7; i++) deed(); refresh(); $$('.feed .new').forEach(l => l.classList.remove('new'));
+let seeing = false; new IntersectionObserver(([e]) => { seeing = e.isIntersecting; }, { threshold: .15 }).observe($('#con'));
+setInterval(() => { if (!seeing || off || paused || document.hidden || $('#con').matches(':focus-within') && $('.feed [open]')) return; deed(); sound.fx({ Allowed: 'tick', Held: 'wait', Stopped: 'no' }[log[0].r]); }, 2400);
+
+/* a plan button fills in the form */
+document.addEventListener('click', e => { const p = e.target.closest('[data-plan]'); if (p) $('#plan').value = p.dataset.plan; });
+
 /* audit log: a real SHA-256 chain */
 const ROWS = [['Return tenant deposit', 45000], ['Pay clinic supplier', 38000], ['Refund an order', 3200], ['Order spare parts', 61000]], chain = $('#chain'), cr = $('#chainr'), undo = $('#undo');
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -105,7 +134,7 @@ form.onsubmit = async e => {
     form.reset(); say('Thank you. We have your request and will reply by email.'); sound.fx('ok');
   } catch {
     say('That didn’t send. Please email us instead: ', 1); const a = document.createElement('a'); a.textContent = MAIL;
-    a.href = `mailto:${MAIL}?subject=${encodeURIComponent('AgentX pilot')}&body=${encodeURIComponent(`${d.name}\n${d.org}\n${d.industry}\n\n${d.agent}`)}`; note.append(a);
+    a.href = `mailto:${MAIL}?subject=${encodeURIComponent('AgentX pilot')}&body=${encodeURIComponent(`${d.name}\n${d.org}\n${d.industry}\nPlan: ${d.plan}\n\n${d.agent}`)}`; note.append(a);
   }
   b.disabled = false;
 };
