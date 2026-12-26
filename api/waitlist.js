@@ -25,6 +25,7 @@ module.exports = async (req, res) => {
   const email = field('email', 200);
   const name = field('name', 100).replace(/[\r\n]+/g, ' ');
   const org = field('org', 120).replace(/[\r\n]+/g, ' ');
+  const industry = field('industry', 80);
   const agent = field('agent', 1500);
 
   // Honeypot — bots fill hidden fields, humans don't. Silently succeed and drop.
@@ -70,6 +71,7 @@ module.exports = async (req, res) => {
               <tr><td style="padding: 8px 0; color: #666; width: 80px;">Email</td><td style="padding: 8px 0;"><strong>${escape(email)}</strong></td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Name</td><td style="padding: 8px 0;">${escape(name)}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Company</td><td style="padding: 8px 0;">${escape(org)}</td></tr>
+              <tr><td style="padding: 8px 0; color: #666;">Industry</td><td style="padding: 8px 0;">${escape(industry)}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Agent</td><td style="padding: 8px 0; white-space: pre-wrap;">${escape(agent)}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Time</td><td style="padding: 8px 0;">${submittedAt}</td></tr>
               <tr><td style="padding: 8px 0; color: #666;">Page</td><td style="padding: 8px 0; word-break: break-all;">${escape(referer)}</td></tr>
@@ -79,7 +81,7 @@ module.exports = async (req, res) => {
             </p>
           </div>
         </body></html>`,
-        text: `New AgentX pilot request\n\nName: ${name}\nEmail: ${email}\nCompany: ${org}\nAgent: ${agent}\nTime: ${submittedAt}\nPage: ${referer}\n\nReply directly to this email to reach them.`,
+        text: `New AgentX pilot request\n\nName: ${name}\nEmail: ${email}\nCompany: ${org}\nIndustry: ${industry}\nAgent: ${agent}\nTime: ${submittedAt}\nPage: ${referer}\n\nReply directly to this email to reach them.`,
       }),
     });
 

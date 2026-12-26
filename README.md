@@ -1,33 +1,34 @@
 # AgentX website
 
-Plain HTML, CSS and JavaScript. There is no build step.
+A static site: plain HTML, CSS and JavaScript with no build step. The 3D scenes are built in code with Three.js (included in `vendor/`), and all sound is generated live in the browser.
 
-| File | What it is |
-|---|---|
-| `index.html` | All the words on the page |
-| `style.css` | The look |
-| `js/main.js` | Scroll story, demos, film playback, form |
-| `js/corridor.js` | The 3D walk through the six checks (Three.js, in `vendor/`) |
-| `js/sound.js` | Music and effects, generated live in the browser. No audio files |
-| `api/waitlist.js` | Emails pilot requests to you (Vercel only) |
+| Path | What it is |
+| --- | --- |
+| `index.html`, `style.css`, `404.html` | The page |
+| `js/main.js` | Scrolling, the working examples, the form |
+| `js/world.js` | The security camera and the six workplaces |
+| `js/sound.js` | Music and effects |
+| `assets/logo/` | The logo as SVG: wordmark and X mark, in black and white |
+| `api/waitlist.js` | Sends pilot requests by email (Vercel only) |
 
-Preview it: `python3 -m http.server 8080`, then open http://localhost:8080
+## Run it locally
 
-## Deploy on Vercel (recommended, the form works)
+```bash
+python3 -m http.server 8000
+```
 
-1. Import this repository in Vercel. Framework preset: **Other**. No build command.
-2. Add the environment variables `RESEND_API_KEY`, `TEAM_EMAIL`, and `FROM_EMAIL` (a sender verified in Resend).
-3. Settings → Domains → add the subdomain, then create the DNS record Vercel shows you.
+Open http://localhost:8000. The form needs Vercel, so locally it shows the email address instead.
 
-## Deploy on GitHub Pages
+## Deploy on Vercel (recommended)
 
-Works too, but Pages cannot run `api/waitlist.js`. The form then shows visitors your email address instead.
-Set the domain in Settings → Pages.
+1. Import this repository in Vercel. Framework: Other. Leave the build command empty.
+2. Add these environment variables:
+   - `RESEND_API_KEY`: from resend.com
+   - `TEAM_EMAIL`: where pilot requests should arrive
+   - `FROM_EMAIL`: a sender on a domain you verified in Resend
+3. Add your domain under Settings, Domains, then create the CNAME record Vercel shows you.
+4. Send yourself a test request through the form.
 
-## Changing the domain
+GitHub Pages also works, but the form cannot send there, so visitors see the email address instead.
 
-It is written in `index.html`, `404.html`, `robots.txt` and `sitemap.xml`. Search for `agentx.fornextltd.com`.
-
-## Keeping the claims true
-
-Product claims follow `docs/ship-readiness.md` in the `agentx-sdk` repository. Update both together.
+If the site will not live at `agentx.fornextltd.com`, replace that address in `index.html`, `404.html`, `robots.txt` and `sitemap.xml`.
