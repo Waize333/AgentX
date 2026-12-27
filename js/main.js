@@ -131,7 +131,7 @@ form.onsubmit = async e => {
   try {
     const r = await fetch('api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
     if (!r.ok) throw 0; const j = await r.json(); if (!j.success) throw 0;
-    form.reset(); say('Thank you. We have your request and will reply by email.'); sound.fx('ok');
+    form.reset(); say(j.confirmed ? 'Thank you. We have your request, and a confirmation is on its way to your inbox.' : 'Thank you. We have your request and will reply by email.'); sound.fx('ok');
   } catch {
     say('That didn’t send. Please email us instead: ', 1); const a = document.createElement('a'); a.textContent = MAIL;
     a.href = `mailto:${MAIL}?subject=${encodeURIComponent('AgentX pilot')}&body=${encodeURIComponent(`${d.name}\n${d.org}\n${d.industry}\nPlan: ${d.plan}\n\n${d.agent}`)}`; note.append(a);

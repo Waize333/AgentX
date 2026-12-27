@@ -9,7 +9,7 @@ A static site: plain HTML, CSS and JavaScript with no build step. The 3D scenes 
 | `js/world.js` | The security camera and the six workplaces |
 | `js/sound.js` | Music and effects |
 | `assets/logo/` | The logo as SVG: wordmark and X mark, in black and white |
-| `api/waitlist.js` | Sends pilot requests by email (Vercel only) |
+| `api/waitlist.js` | Emails each request to you and a confirmation to the buyer (Vercel only) |
 
 ## Run it locally
 
@@ -25,9 +25,10 @@ Open http://localhost:8000. The form needs Vercel, so locally it shows the email
 2. Add these environment variables:
    - `RESEND_API_KEY`: from resend.com
    - `TEAM_EMAIL`: where pilot requests should arrive
-   - `FROM_EMAIL`: a sender on a domain you verified in Resend
+   - `FROM_EMAIL`: a sender on your verified Resend domain, such as `agentx@fornextltd.com`. Without it, buyers get no confirmation
+   - `REPLY_EMAIL` (optional): where a buyer's reply goes. It is `info@fornextltd.com` unless you set it
 3. Add your domain under Settings, Domains, then create the CNAME record Vercel shows you.
-4. Send yourself a test request through the form.
+4. Send a test request through the form, using a second address of yours as the buyer. Both emails should arrive.
 
 GitHub Pages also works, but the form cannot send there, so visitors see the email address instead.
 
